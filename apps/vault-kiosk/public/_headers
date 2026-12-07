@@ -1,0 +1,6 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  Permissions-Policy: geolocation=(), camera=(), microphone=()
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://cloudflare-eth.com https://eth.llamarpc.com https://rpc.ankr.com https://polygon-rpc.com https://polygon.llamarpc.com https://ethereum-rpc.publicnode.com https://polygon-bor-rpc.publicnode.com; img-src 'self' data:; frame-ancestors 'none'
