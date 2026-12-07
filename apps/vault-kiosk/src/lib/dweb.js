@@ -4,18 +4,31 @@ import { REGISTRY_ABI, ERC20_ABI, CONTROLLER_ABI } from './abis.js';
 import { hashName, normalizeName } from './name.js';
 
 const providers = {};
+
+// Tries each RPC in order for every call; one bad public node must not break lookups.
+class FailoverProvider extends ethers.providers.StaticJsonRpcProvider {
+  constructor(urls, chainId) {
+    super(urls[0], chainId);
+    this.urls = urls;
+    this.pool = urls.map((u) => new ethers.providers.StaticJsonRpcProvider(u, chainId));
+  }
+  async send(method, params) {
+    let lastErr;
+    for (const p of this.pool) {
+      try { return await p.send(method, params); } catch (e) {
+        // A contract revert is a real answer, not a node failure: surface it immediately.
+        if (/revert|execution reverted/i.test(e?.message || '') || e?.code === 3) throw e;
+        lastErr = e;
+      }
+    }
+    throw lastErr;
+  }
+}
+
 export function readProvider(chainKey) {
   if (!providers[chainKey]) {
     const c = CHAINS[chainKey];
-    providers[chainKey] = new ethers.providers.FallbackProvider(
-      c.rpcs.map((url, i) => ({
-        provider: new ethers.providers.StaticJsonRpcProvider(url, c.chainId),
-        priority: i + 1,
-        stallTimeout: 2500,
-        weight: 1,
-      })),
-      1
-    );
+    providers[chainKey] = new FailoverProvider(c.rpcs, c.chainId);
   }
   return providers[chainKey];
 }
@@ -30,8 +43,12 @@ export async function readTld(chainKey, input) {
   const name = normalizeName(input);
   const node = hashName(name);
   const registry = new ethers.Contract(c.registry, REGISTRY_ABI, readProvider(chainKey));
-  const [owner, [expiry], grace] = await Promise.all([
-    registry.owner(node),
+  // owner() reverts ("nonexistent token") when the name was never minted on this chain.
+  const owner = await registry.owner(node).catch((e) => {
+    if (/nonexistent token|CALL_EXCEPTION|revert/i.test(`${e?.reason} ${e?.code} ${e?.message}`)) return ethers.constants.AddressZero;
+    throw e;
+  });
+  const [[expiry], grace] = await Promise.all([
     registry.domainExpiryBatch([node]),
     registry.GRACE_PERIOD().catch(() => ethers.BigNumber.from(90 * 86400)),
   ]);

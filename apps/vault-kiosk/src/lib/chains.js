@@ -26,8 +26,8 @@ export const CHAINS = {
     nativeSymbol: 'POL',
     explorer: 'https://polygonscan.com',
     rpcs: [
-      'https://polygon-bor-rpc.publicnode.com',
       'https://polygon-rpc.com',
+      'https://polygon-bor-rpc.publicnode.com',
       'https://polygon.llamarpc.com',
     ],
     dweb: '0x8839e639F210B80ffea73AedF51baed8DAc04499',

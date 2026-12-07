@@ -38,7 +38,7 @@ export default function App() {
         try {
           const r = await readTld(chain, n);
           if (r.status !== 'unregistered') out.push(r);
-        } catch (e) { out.push({ chain, name: n, status: 'error', error: e.message }); }
+        } catch (e) { out.push({ chain, name: n, status: 'error', error: String(e.reason || e.message).slice(0, 140) }); }
       }
       if (!out.some((r) => r.name.endsWith(n.replace(/^\./, '').toLowerCase()) && r.status !== 'error')) {
         out.push({ chain: '—', name: n, status: 'unregistered' });
