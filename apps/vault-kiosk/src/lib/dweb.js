@@ -48,6 +48,9 @@ export async function readTld(chainKey, input) {
     if (/nonexistent token|CALL_EXCEPTION|revert/i.test(`${e?.reason} ${e?.code} ${e?.message}`)) return ethers.constants.AddressZero;
     throw e;
   });
+  if (owner === ethers.constants.AddressZero) {
+    return { chain: chainKey, name, node, owner: null, expiry: null, graceEnds: null, status: 'unregistered' };
+  }
   const [[expiry], grace] = await Promise.all([
     registry.domainExpiryBatch([node]),
     registry.GRACE_PERIOD().catch(() => ethers.BigNumber.from(90 * 86400)),
